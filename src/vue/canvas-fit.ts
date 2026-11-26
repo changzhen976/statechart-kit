@@ -1,4 +1,9 @@
-/** 画布尺寸/适配的纯计算，便于在 happy-dom 下单测。 */
+/**
+ * 旧版“固定大画布 + 外层 fit”的纯计算。
+ *
+ * 0.17 起 ChartCanvas 改用 <scxml-view> 原生 zoom/pan/fit，本模块不再参与运行时；
+ * 保留导出与单测仅用于历史行为参考。
+ */
 
 export const CANVAS_INITIAL_W = 6000
 export const CANVAS_INITIAL_H = 4000

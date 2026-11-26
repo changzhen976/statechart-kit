@@ -38,7 +38,7 @@ export const RENDERER_CONTRACT = {
   eventless: defaultViewStrings.eventless,
   /** title 中指向目标列表的箭头分隔符 */
   titleArrow: '→',
-  /** 真交互控件（官方发送/播放/折叠按钮等）；edge-label 是 SPAN 不在其中 */
+  /** 真交互控件（官方发送/播放/折叠/zoom 按钮等）；旧版 edge-label 是 SPAN，0.5.x 可能是 button */
   interactive: 'button, a, input, select, textarea, label, summary, [role="button"]',
   /** 结构化转移 id（kit 序列化器写 data-kit-transition-id，上游透传） */
   transitionIdAttr: 'data-transition-id',

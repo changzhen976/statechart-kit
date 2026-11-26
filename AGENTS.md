@@ -23,11 +23,11 @@ Node-RED 节点与总线、部署与草稿锁都不在本包范围内。
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | `0.16.0` |
+| 版本 | `0.17.0` |
 | 分支 | `main` |
 | 入口 | `.` / `./engine` / `./vue` / `./diagnostics/zh` |
-| Node | `>=20` |
-| 运行时依赖 | `@tinyactors/scxmljs` |
+| Node | `>=22.3` |
+| 运行时依赖 | `@tinyactors/scxmljs@0.5.1` |
 | Vue | optional peer `^3.5` |
 | 诊断 | `{code, params}`，中文格式化在 `diagnostics/zh` |
 
@@ -35,6 +35,7 @@ Node-RED 节点与总线、部署与草稿锁都不在本包范围内。
 
 - `TransitionEdge.target` 可为 `null`；`ListenEdge.target` / `EventOrigin.target` 同步可空；
 - `features.explorer` / `features.canvasTransitionTooltip` 默认 `false`；
+- 画布导航由 `<scxml-view>` 原生 zoom/pan 负责，kit 不再维护外层 transform；
 - 0.x minor 可含破坏性变更，必须写进 `CHANGELOG.md`。
 
 ## 3. 快速命令
@@ -93,7 +94,7 @@ src/diagnostics/zh.ts    诊断 code → 中文展示（宿主可替换）
 src/vue/                 Vue 3 编辑器（Vite 构建，vue 为 optional peer）
   index.ts               mountEditor / createEditor / EditorHost
   editor-store.ts        reactive store：文档 CRUD/undo/保存/校验/仿真；EditorDiagnostics + locale
-  canvas-fit.ts          大画布扩容与 fit 比例纯函数
+  canvas-fit.ts          旧大画布/fit 纯函数（0.17 起仅历史单测保留）
   types.ts               EditorAdapter（宿主能力注入）
   modules.ts             EditorModule 契约
   features.ts            EditorFeatures 能力开关（含 explorer / canvasTransitionTooltip）
@@ -164,7 +165,7 @@ const runner = new SessionRunner({ engine: 'sandboxed', domParser })
 | `test/verify-validation.ts` | 结构/引擎校验、严格序列化、CDATA |
 | `test/verify-engine.ts` | 懒加载、两种数据模型、生命周期竞态 |
 | `test/verify-host-events.ts` | typed send/done/error、done.states、error 定位 |
-| `test/verify-editor.ts` | adapter、CRUD/undo、Explorer 匹配、doneData、locale/diagnostics、canvas-fit、运行/校验脚本提示、仅内部弹窗/扫描/修复与校验错误、eventAttrs 保留、事件下拉来源/i18n |
+| `test/verify-editor.ts` | adapter、CRUD/undo、Explorer 匹配、doneData、locale/diagnostics、旧 canvas-fit 纯函数、运行/校验脚本提示、仅内部弹窗/扫描/修复与校验错误、eventAttrs 保留、事件下拉来源/i18n |
 | `test/verify-tooltip.ts` | 标签结构化属性/旧 title 回退、精确 transition 匹配、tooltip 定位、hover/focus/touch、title 归属、同树 aria、可聚焦性、重绘/卸载清理 |
 | `test/verify-event-visibility.ts` | raise、internal-only 守卫、自动延时例外、`#_internal`、round-trip、混合 error、`internalOnlyEvents`、生产者冲突、根级元数据、旧 external 导入降级 |
 

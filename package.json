@@ -1,6 +1,6 @@
 {
   "name": "statechart-kit",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "description": "Statechart authoring model, editor and session runner. Produces and drives SCXML; it does not interpret SCXML.",
   "license": "MIT",
   "repository": {
@@ -52,7 +52,7 @@
     "CHANGELOG.md"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=22.3"
   },
   "scripts": {
     "build": "npm run build:core && npm run build:vue",
@@ -82,7 +82,7 @@
     "test:visibility": "tsx test/verify-event-visibility.ts"
   },
   "dependencies": {
-    "@tinyactors/scxmljs": "0.2.0-dev.0"
+    "@tinyactors/scxmljs": "0.5.1"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

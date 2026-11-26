@@ -41,7 +41,7 @@
 npm install statechart-kit
 ```
 
-要求 Node.js >= 20，ESM only。Vue 是 optional peer，只使用 core/engine 的宿主不需要安装 Vue。
+要求 Node.js >= 22.3，ESM only。Vue 是 optional peer，只使用 core/engine 的宿主不需要安装 Vue。
 
 ## 选择集成方式
 
@@ -191,8 +191,9 @@ await mounted.ready
 
 - `compound` / `parallel` 状态支持折叠，默认展开；过滤时自动展开命中路径；
 - `features.resizablePanes` 打开后，左右栏可拖拽调宽、折叠，折叠按钮位于分割线中点；
+- 缩放/平移/fit 由官方 `<scxml-view>` 原生实现（无限画布、滚轮、pinch、键盘）；
 - 切换横向/纵向布局后自动 fit；侧栏 resize 不重置用户缩放；
-- 大画布按内容动态扩容，fit 下限 0.1。
+- 原生缩放范围为 0.15–4x；编辑态不显示官方 per-state help 按钮。
 
 ### 转移条件 tooltip
 
@@ -245,7 +246,7 @@ import {
 
 ## 兼容性
 
-- 版本 `0.16.0`，Node.js >= 20，ESM only；
+- 版本 `0.17.0`，Node.js >= 22.3，ESM only；
 - `vue` 是 optional peer；
 - `ProjectDoc` / SCXML 输出在 0.15 线保持稳定；
 - `TransitionEdge.target` 可为 `null`，`ListenEdge.target` / `EventOrigin.target` 同步可空；
@@ -253,6 +254,7 @@ import {
 - 序列化器会给转移写 `data-kit-transition-id`，导入器会保留；
 - `features.explorer` / `resizablePanes` / `canvasTransitionTooltip` 默认 `false`，不改变现有宿主行为；
 - 结构树折叠是编辑器会话内 UI；横向/纵向切换后会自动 fit 一次，侧栏 resize 不强制重置缩放；
+- 画布导航使用 `<scxml-view>` 原生 zoom/pan；宿主如需自定义缩放条，可覆盖 `::part(zoom)` 或使用官方 `zoom` 属性；
 - 事件可设置「仅内部」：转移生成 `_event.type === 'internal'` 守卫；`raise` 和 `send target="#_internal"` 是内部事件动作。
 
 ## 文档

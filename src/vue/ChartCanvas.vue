@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 主视图宿主：嵌入官方 <scxml-view>，实现"编辑 → 序列化 → 官方重绘"闭环，
- * 并提供点击选中（状态/转移）与缩放/平移层。
+ * 并提供点击选中（状态/转移）。缩放/平移完全交给 <scxml-view> 原生实现。
  *
  * 两种模式（互斥）：
  * - 编辑态（默认）：把防抖后的 SCXML 文本写入 `source` 属性 + `autostart="false"`
@@ -10,23 +10,10 @@
  *   —— 元素跟随会话：激活态高亮、转移标签变为可点击发送事件的按钮。
  *   注意：对象属性必须用 DOM property 赋值，不能写 attribute。
  *
- * 缩放/平移层（当前引擎版本 0.2.0-dev.0 尚未包含原生缩放——main 分支已实现但
- * 未发版；上游发版后本层可整体移除）。
- *
- * 关键设计——大画布：元素本身是一个"视口"（固定 100%×100% 时会内部缩小到
- * 0.65 + 内部滚动，超出部分被自己的边界裁掉，外层缩放只能缩这个被裁的盒子）。
- * 因此给元素一个**固定大画布**（6000×4000，远大于常规图表自然尺寸），元素按
- * 1:1 全量绘制、内部不缩不放；裁剪边界只保留外层 .zoom-pan 一处，缩放/平移
- * 即为在完整图上的导航。"适应窗口"通过 open shadowRoot 读取 canvas 的
- * scrollWidth/Height 计算适配比例并居中。
- *
- * 手势：
- * - 手势阈值模型：pointerdown 只记录起点不捕获；位移 ≥5px 进入平移（此刻才
- *   setPointerCapture）；抬起时位移 <5px 判定为"点击"→ 走选中链路。因此标签
- *   点击、折叠按钮、状态选中与平移拖拽互不干扰。
- * - Ctrl+滚轮：以指针为中心缩放（0.3–3x）；普通滚轮/触摸板：平移。
- * - 官方元素自带回放控件（part:controls）会随变换变形，由 app.css 全局隐藏，
- *   统一由底部 SimBar 控制。
+ * 导航：0.5.x 的 <scxml-view> 自带 zoom/pan/fit（无限画布、滚轮、pinch、
+ * 键盘与底部导航条）。本组件不再维护外层 transform，也不再给元素固定大画布；
+ * 只保留点击选中需要的 pointerdown/up 阈值判断。方向切换、仿真开始/结束后
+ * 调用元素公开的 `zoom = null` 回到自动 fit。
  *
  * 点击选中（shadow DOM 下 e.target 被 retarget 成宿主，必须用 composedPath 穿透）：
  * - 状态盒子：元素给每个盒子写了 `data-state="<id>"`（含 history 的 H/H*）。
@@ -49,15 +36,7 @@ import {
   transitionForFacts,
 } from './canvas-contract'
 import ScxmlLabelTooltip from './ScxmlLabelTooltip.vue'
-import {
-  CANVAS_INITIAL_H,
-  CANVAS_INITIAL_W,
-  CANVAS_PADDING,
-  SCALE_MAX,
-  SCALE_MIN,
-  fitScale,
-  growCanvas,
-} from './canvas-fit'
+import { CANVAS_INITIAL_W } from './canvas-fit'
 
 const editor = useEditor()
 
@@ -92,11 +71,8 @@ const explorerTransitions = computed(() =>
     : [],
 )
 
-/** 视口尺寸只用于 auto 断点；画布尺寸独立，保证横向内容有完整绘制空间。 */
+/** 视口尺寸只用于方向 auto 断点；导航尺寸由 <scxml-view> 自己维护。 */
 const viewportW = ref(CANVAS_INITIAL_W)
-const viewportH = ref(CANVAS_INITIAL_H)
-const canvasW = ref(CANVAS_INITIAL_W)
-const canvasH = ref(CANVAS_INITIAL_H)
 let ro: ResizeObserver | null = null
 let directionFitTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -153,28 +129,35 @@ function pushSource(): void {
   const el = viewEl.value
   if (!el || editor.sim.running) return
   el.source = serializeToDisplayScxml(editor.doc)
-  scheduleContractProbe()
+  scheduleContractProbe(1200)
 }
 
 let probeTimer: ReturnType<typeof setTimeout> | null = null
+let probeTries = 0
 /**
  * 官方渲染契约探测：文档含「会渲染标签的转移」（有事件或有 cond）但画布
  * 找不到任何 edge-label → 官方结构变化，画布点击选中已静默失效。
  * 把这类失效从「用户无感知的功能坏死」变成 console 可发现。
+ * 0.5.x 的 source 重编译比旧版慢，首轮量不到时再等两轮，避免误报。
  */
-function scheduleContractProbe(): void {
+function scheduleContractProbe(delay = 600): void {
   if (probeTimer) clearTimeout(probeTimer)
-  probeTimer = setTimeout(() => {
-    const root = (viewEl.value as unknown as { shadowRoot?: ShadowRoot })?.shadowRoot
-    if (!root) return
-    const labelWorthy = editor.doc.transitions.some((t) => t.event || t.cond)
-    const labels = root.querySelectorAll(`[part~="${RENDERER_CONTRACT.edgeLabelPart}"]`).length
-    if (labelWorthy && labels === 0) {
-      console.warn(
-        '[ChartViewHost] 官方渲染契约变化：文档含转移但画布无 edge-label，画布点击选中转移已失效——请核对 canvas-contract.ts 的 RENDERER_CONTRACT 并跑 npm run check:vue',
-      )
-    }
-  }, 600)
+  probeTries = 0
+  probeTimer = setTimeout(runContractProbe, delay)
+}
+function runContractProbe(): void {
+  const root = (viewEl.value as unknown as { shadowRoot?: ShadowRoot })?.shadowRoot
+  if (!root) return
+  const labelWorthy = editor.doc.transitions.some((t) => t.event || t.cond)
+  const labels = root.querySelectorAll(`[part~="${RENDERER_CONTRACT.edgeLabelPart}"]`).length
+  if (!labelWorthy || labels > 0) return
+  if (probeTries++ < 6) {
+    probeTimer = setTimeout(runContractProbe, 800)
+    return
+  }
+  console.warn(
+    '[ChartViewHost] 官方渲染契约变化：文档含转移但画布无 edge-label，画布点击选中转移已失效——请核对 canvas-contract.ts 的 RENDERER_CONTRACT 并跑 npm run check:vue',
+  )
 }
 
 let fitTimer: ReturnType<typeof setTimeout> | null = null
@@ -209,7 +192,7 @@ watch(
 watch(
   () => editor.sim.running,
   (running) => {
-    resetView()
+    fitView()
     const el = viewEl.value
     if (el) {
       if (running) {
@@ -391,27 +374,32 @@ watch(
   { deep: true },
 )
 
+function onViewLoad(): void {
+  // 编译完成后再量标签；source 重绘也会触发，避免首轮 DOM 尚未生成时误报。
+  scheduleContractProbe(400)
+}
+
 onMounted(() => {
+  const el = viewEl.value
+  if (el) {
+    el.fit = true
+    el.addEventListener('scxml-load', onViewLoad)
+  }
   pushSource()
   scheduleFit()
-  // 画布尺寸跟随容器（最小宽 480 保证可读；<760 时元素 direction=auto 自动切纵向）
+  // 只记录视口宽度用于方向 auto 断点；zoom/pan/fit 由元素自己处理。
   if (panEl.value) {
     ro = new ResizeObserver((entries) => {
       const r = entries[0]?.contentRect
       if (!r) return
       viewportW.value = Math.max(480, Math.round(r.width))
-      viewportH.value = Math.max(320, Math.round(r.height))
-      // 画布只负责“装得下内容”；视口变化本身不 fit，保留用户当前缩放。
-      const grown = growCanvas(canvasW.value, canvasH.value, viewportW.value, viewportH.value)
-      if (grown.changed) {
-        canvasW.value = grown.width
-        canvasH.value = grown.height
-      }
     })
     ro.observe(panEl.value)
   }
 })
 onBeforeUnmount(() => {
+  viewEl.value?.removeEventListener?.('scxml-load', onViewLoad)
+  if (probeTimer) clearTimeout(probeTimer)
   if (timer) clearTimeout(timer)
   if (directionFitTimer) clearTimeout(directionFitTimer)
   ro?.disconnect()
@@ -421,157 +409,69 @@ onBeforeUnmount(() => {
 
 // ───────────────── 缩放 / 平移层（手势阈值模型） ─────────────────
 
-const CLICK_SLOP = 5 // 位移小于该值视为点击，大于则进入平移
+const CLICK_SLOP = 4 // 与官方 pan 的 4px 阈值对齐；更大的位移不触发选中
 
-const scale = ref(1)
-const tx = ref(0)
-const ty = ref(0)
-const panning = ref(false)
-
-/** 以某个视口点为中心缩放（保持该点下的图表内容不动） */
-function zoomAt(cx: number, cy: number, factor: number): void {
-  const el = panEl.value
-  if (!el) return
-  const rect = el.getBoundingClientRect()
-  const px = cx - rect.left
-  const py = cy - rect.top
-  const ns = Math.min(SCALE_MAX, Math.max(SCALE_MIN, scale.value * factor))
-  if (ns === scale.value) return
-  tx.value = px - ((px - tx.value) / scale.value) * ns
-  ty.value = py - ((py - ty.value) / scale.value) * ns
-  scale.value = ns
-}
-
-function onWheel(e: WheelEvent): void {
-  e.preventDefault() // 导航统一由外层承担（元素内部滚动条已隐藏）
-  if (e.ctrlKey) {
-    zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0015))
-    return
-  }
-  // 普通滚轮/触摸板：平移（支持触摸板横向 deltaX）
-  tx.value -= e.deltaX
-  ty.value -= e.deltaY
-}
-
-function zoomBy(factor: number): void {
-  const el = panEl.value
-  if (!el) return
-  const r = el.getBoundingClientRect()
-  zoomAt(r.left + r.width / 2, r.top + r.height / 2, factor)
-}
-
-function resetView(): void {
-  scale.value = 1
-  tx.value = 0
-  ty.value = 0
-}
-
-/** 读取官方 view 的 diagram 内容尺寸（不是 .canvas 的滚动框尺寸）。 */
-function contentSize(): { w: number; h: number } | null {
-  const root = (viewEl.value as any)?.shadowRoot
-  const diagram = root?.querySelector('.diagram') as HTMLElement | null
-  if (!diagram) return null
-  const w = diagram.offsetWidth
-  const h = diagram.offsetHeight
-  // .diagram 自身有 12px margin；offsetWidth/Height 不含 margin。
-  return w > 0 && h > 0 ? { w: w + CANVAS_PADDING, h: h + CANVAS_PADDING } : null
-}
-
-/** 适应窗口：内容尺寸等比缩放并居中；内容超出大画布时先扩容再重试。 */
+/**
+ * 回到元素自己的自动适配。
+ * 0.5.x 的 `zoom = null` 会清掉显式 pan 并重新按元素宽度适配；pan/滚轮/pinch
+ * 由 <scxml-view> 内部处理，宿主不再维护 transform。
+ */
 function fitView(): void {
-  const el = panEl.value
+  const el = viewEl.value
   if (!el) return
-  const size = contentSize()
-  if (!size) {
-    resetView()
-    return
-  }
-  const grown = growCanvas(canvasW.value, canvasH.value, size.w, size.h)
-  if (grown.changed) {
-    canvasW.value = grown.width
-    canvasH.value = grown.height
-    requestAnimationFrame(() => fitView())
-    return
-  }
-  const r = el.getBoundingClientRect()
-  const s = fitScale(r.width, r.height, size.w, size.h)
-  scale.value = s
-  tx.value = (r.width - size.w * s) / 2
-  ty.value = (r.height - size.h * s) / 2
+  el.zoom = null
 }
 
 interface Press {
   x: number
   y: number
-  tx: number
-  ty: number
   stateId: string | null
   tid: string | null
   interactive: boolean
 }
 let press: Press | null = null
-let captured = false
 
 function onPointerDown(e: PointerEvent): void {
-  if (e.button !== 0 && e.button !== 1) return
+  if (e.button !== 0) return
   const interactive = isInteractiveTarget(e)
   // 转移标签：编辑态点击=选中（无会话时官方为空操作）；仿真态点击=发送事件（官方）
   // ——两种模式下都同步选中该转移，定位到左栏分组与属性面板。
-  // 注意：官方 edge-label 是 SPAN（part="transition edge-label"），非 button——
+  // 注意：官方 edge-label 在旧版是 SPAN，0.5.x 可能是 button（part="transition edge-label"）；
   // 不能用 interactive 作匹配前置条件，否则所有转移的画布点击选中全部失效。
   const found = labelFromEvent(e, RENDERER_CONTRACT.eventless)
   const tid = found ? (transitionForFacts(editor.doc, found.facts)?.id ?? null) : null
   press = {
     x: e.clientX,
     y: e.clientY,
-    tx: tx.value,
-    ty: ty.value,
     stateId: stateIdFromEvent(e),
     tid,
     interactive,
   }
 }
 
-function onPointerMove(e: PointerEvent): void {
-  if (!press) return
-  const dx = e.clientX - press.x
-  const dy = e.clientY - press.y
-  if (!captured && Math.hypot(dx, dy) < CLICK_SLOP) return
-  if (!captured) {
-    captured = true
-    panning.value = true
-    panEl.value?.setPointerCapture(e.pointerId)
-  }
-  tx.value = press.tx + dx
-  ty.value = press.ty + dy
+function onPointerCancel(): void {
+  press = null
 }
 
 function onPointerUp(e: PointerEvent): void {
   if (!press) return
-  const wasClick = !captured
   const { stateId, tid, interactive } = press
+  const moved = Math.abs(e.clientX - press.x) + Math.abs(e.clientY - press.y) >= CLICK_SLOP
   press = null
-  if (captured) {
-    captured = false
-    panning.value = false
-    panEl.value?.releasePointerCapture?.(e.pointerId)
-    return // 平移：不触发选中
+  if (moved) return // 原生 pan：不触发选中
+  if (tid) {
+    editor.select('transition', tid)
+    return
   }
-  if (wasClick) {
-    if (tid) {
-      editor.select('transition', tid)
+  if (interactive) return // 官方按钮（发送/折叠/help/zoom 等）不参与选中
+  if (stateId) {
+    const s = editor.doc.states.find((x) => x.id === stateId)
+    if (s) {
+      editor.select('state', s.uid)
       return
     }
-    if (interactive) return // 官方按钮（发送事件/折叠等）不参与选中
-    if (stateId) {
-      const s = editor.doc.states.find((x) => x.id === stateId)
-      if (s) {
-        editor.select('state', s.uid)
-        return
-      }
-    }
-    editor.select(null, null) // 空白点击取消选中
   }
+  editor.select(null, null) // 空白点击取消选中
 }
 
 // 渲染契约与标签匹配集中在 canvas-contract.ts；这里只做选中与交互。
@@ -582,28 +482,18 @@ function onPointerUp(e: PointerEvent): void {
     <div
       ref="panEl"
       class="zoom-pan"
-      :class="{ panning }"
-      @wheel="onWheel"
       @pointerdown="onPointerDown"
-      @pointermove="onPointerMove"
       @pointerup="onPointerUp"
-      @pointercancel="onPointerUp"
+      @pointercancel="onPointerCancel"
     >
-      <div
-        class="zoom-inner"
-        :style="{
-          width: canvasW + 'px',
-          height: canvasH + 'px',
-          transform: `translate(${tx}px, ${ty}px) scale(${scale})`,
-        }"
-      >
-        <scxml-view
-          ref="viewEl"
-          class="view"
-          :direction="dirName"
-          autostart="false"
-        ></scxml-view>
-      </div>
+      <scxml-view
+        ref="viewEl"
+        class="view"
+        :direction="dirName"
+        autostart="false"
+        trusted
+        event-forms="off"
+      ></scxml-view>
       <div v-if="explorerOn" class="explorer-host">
         <scxml-explorer ref="explorerEl" @scxml-select="onExplorerSelect"></scxml-explorer>
         <div class="explorer-transitions">
@@ -640,13 +530,6 @@ function onPointerUp(e: PointerEvent): void {
         </div>
       </div>
 
-      <div class="zoom-controls">
-        <button title="放大（Ctrl+滚轮）" @click="zoomBy(1.2)">＋</button>
-        <button title="缩小（Ctrl+滚轮）" @click="zoomBy(1 / 1.2)">－</button>
-        <button title="适应窗口" @click="fitView">⤢</button>
-        <button title="复位 1:1（回到原点）" @click="resetView">⌂</button>
-      </div>
-
       <div v-if="editor.doc.states.length === 0" class="empty">
         <p>空文档</p>
         <p class="sub">从左侧结构面板添加状态，或用工具栏打开示例</p>
@@ -675,15 +558,6 @@ function onPointerUp(e: PointerEvent): void {
   flex: 1;
   min-height: 0;
   overflow: hidden;
-}
-.zoom-pan.panning {
-  cursor: grabbing;
-}
-.zoom-inner {
-  position: absolute;
-  left: 0;
-  top: 0;
-  transform-origin: 0 0;
 }
 .view {
   width: 100%;
@@ -830,30 +704,6 @@ function onPointerUp(e: PointerEvent): void {
 }
 .dir-switch button:hover:not(.on) {
   background: var(--scxml-surface-2);
-}
-
-.zoom-controls {
-  position: absolute;
-  top: 46px;
-  right: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  z-index: 10;
-}
-.zoom-controls button {
-  width: 26px;
-  height: 24px;
-  font: 13px/1 var(--scxml-font-sans);
-  color: var(--scxml-fg);
-  background: var(--scxml-surface);
-  border: 1px solid var(--scxml-border-2);
-  border-radius: 5px;
-  cursor: pointer;
-}
-.zoom-controls button:hover {
-  background: var(--scxml-surface-2);
-  border-color: var(--scxml-accent);
 }
 
 .empty {

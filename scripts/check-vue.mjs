@@ -159,6 +159,10 @@ const explorerMounted = mountEditor(explorerHost, {
   adapter: { load: () => null, save: () => {}, domParser: new window.DOMParser() },
 })
 await explorerMounted.ready
+const viewEl = explorerHost.querySelector('scxml-view')
+if (!viewEl?.hasAttribute('trusted') || viewEl.getAttribute('event-forms') !== 'off') {
+  throw new Error('scxml-view 未按 0.5.x 契约挂载（trusted / event-forms=off）')
+}
 const explorerButton = [...explorerHost.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Explorer')
 if (!explorerButton) throw new Error('Explorer 按钮未渲染')
 explorerButton.click()

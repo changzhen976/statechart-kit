@@ -60,7 +60,7 @@ statechart-kit/vue
   styles.css          全部编辑器样式
   DoneDataEditor.vue  doneData 的 content/expr/param 编辑器
   canvas-select.ts    画布标签 → 转移匹配（纯函数）
-  canvas-fit.ts       大画布扩容与 fit 比例纯函数
+  canvas-fit.ts       旧大画布/fit 纯函数（0.17 起不驱动 ChartCanvas）
 ```
 
 原则：
@@ -111,10 +111,12 @@ statechart-kit/vue
 
 ### 画布方向与 fit
 
-- 画布使用固定大画布承载官方 view，内容超过当前画布时自动扩容（上限 20000px）；
-- 切换「横向 / 纵向 / 自动」时等待官方布局完成后 fit 一次；
+- 画布直接使用 `<scxml-view>` 0.5.x 的原生 zoom/pan/fit（无限画布、滚轮、pinch、键盘）；
+- kit 不再维护固定大画布或外层 transform，也没有单独的“复位到原点”按钮；
+- 切换「横向 / 纵向 / 自动」时等待官方布局完成后把 `zoom` 设为 `null`，回到自动 fit；
 - 侧栏调宽/窗口 resize 不强制重置用户缩放；
-- fit 最低 0.1；普通滚轮平移、Ctrl+滚轮缩放、左键拖拽平移仍由外层承担。
+- 点击状态/转移仍由 kit 的 4px 阈值选中；原生 pan 拖拽不会误触发选中；
+- 官方 per-state help 按钮在编辑器中隐藏，避免覆盖状态框的点击区域。
 
 ## 本地化与诊断
 

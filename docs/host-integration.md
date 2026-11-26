@@ -8,7 +8,7 @@
 | 宿主场景 | 使用入口 | 宿主需要提供 |
 | --- | --- | --- |
 | 只生成、导入、校验 SCXML | `statechart-kit` | 文档存取、命名策略（可选） |
-| 在服务端运行/回放状态图 | `statechart-kit` + `statechart-kit/engine` | Node 的 `domParser`、引擎选择、事件来源 |
+| 在服务端运行/回放状态图 | `statechart-kit` + `statechart-kit/engine` | 引擎选择、事件来源；`domParser` 可选 |
 | 嵌入 Vue 编辑器 | `statechart-kit/vue` | `EditorAdapter`、样式、可选 `EditorModule` |
 | 只读查看最新图 | `preview/` 容器 | 挂载最新 `.scxml` / `.json` |
 | Node-RED / 自动化平台 | 上面两者 | 流程存储、事件总线、认证、部署 |
@@ -67,7 +67,7 @@ import { SessionRunner } from 'statechart-kit/engine'
 
 const runner = new SessionRunner({
   engine: 'sandboxed',
-  domParser,              // Node 必须注入；浏览器可省略
+  domParser,              // 可选：覆盖 scxmljs 0.5.x 的内置解析器
   scriptTimeoutMs: 500,
   maxMicrosteps: 10_000,
   data: restoredVariables, // 启动前覆盖 <data>
@@ -98,8 +98,10 @@ runner.on((event) => {
 
 ### Node 环境
 
-Node 没有全局 `DOMParser`，必须传入。`@xmldom/xmldom` 与 happy-dom 都可；错误定位不依赖
-`Element.closest()`，只使用 DOM Level 1 API。
+scxmljs 0.5.x 在 Node 端自带 XML 解析器，`SessionRunner` / `validateScxml` 不再要求注入
+`domParser`；浏览器仍使用全局 `DOMParser`，`domParser` 保留为显式覆盖。注意
+`scxmlToDoc()` 的导入路径仍需要 DOM parser，Node 导入仍应注入 happy-dom。
+`linkedom` 不实现 XML namespace，不能用于 SCXML；`@xmldom/xmldom` 与 happy-dom 可用。
 
 ```ts
 import { Window } from 'happy-dom'

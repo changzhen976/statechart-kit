@@ -1,5 +1,46 @@
 # Changelog
 
+## [0.17.0] - 2026-11-26
+
+### Changed
+
+- 升级 `@tinyactors/scxmljs` 到 `0.5.1`（精确版本）。该版本带来原生 zoom/pan/fit、
+  无限画布、自环独立槽位、初始状态在环上的分层修复、portal 长边收纳和更紧凑的布局。
+- **破坏性变更：Node.js 最低版本改为 `>=22.3`**（与 scxmljs 0.5.1 的 engines 对齐）。
+- `ChartCanvas` 不再维护外层 `.zoom-pan` transform、固定 6000×4000 大画布和自绘
+  zoom 按钮；缩放、平移、fit、移动端手势与键盘导航全部交给 `<scxml-view>`。
+  方向切换、仿真开始/结束后通过 `zoom = null` 回到自动 fit。
+- 编辑态向 `<scxml-view>` 传 `trusted` 和 `event-forms="off"`：编辑预览不加载
+  QuickJS，也不会因点击标签弹出事件数据表单；仿真态仍使用宿主注入的会话。
+- 隐藏官方 per-state help 按钮和 help 弹层入口，保证点击状态框优先走编辑器选中；
+  需要 help 的只读宿主可自行覆盖 `::part(help)`。
+- Node 端引擎解析不再要求宿主注入 `DOMParser`（`domParser` 仍作为可选覆盖）；
+  `scxmlToDoc` 的导入路径仍需要 DOM parser，Node 导入仍应注入 happy-dom。
+- 更新 README、AGENTS 与编辑器画布文档，移除“固定大画布/外层缩放”的旧描述。
+
+### Fixed
+
+- 画布在 0.5.1 下只占内容高度的问题：通过 `scxml-view::part(frame)` 让原生
+  viewport 填满编辑器区域。
+- 点击状态/转移优先于原生 help/缩放控件；原生 pan 的 4px 阈值与选中阈值对齐，
+  拖拽不会误触发选中。
+- 官方渲染契约探测改为在 `scxml-load` 后延迟重试，避免 source 重编译期间误报
+  “无 edge-label”。
+
+### Known
+
+- `layoutChart` 仍未修复 **KIT-002**：`<parallel>` 直接挂 `<history>` 且转移指向
+  history 时仍会抛 `Cannot read properties of undefined (reading 'x')`。本版本
+  不包含该修复，仍需避开该结构或等待后续 fork/patch。
+- 官方 `<scxml-view>` 没有公开 pan API；本次不再依赖“复位到原点/保存视口”这类
+  能力。当前“复位”语义是 `zoom = null` 的自动 fit。
+
+### Tests
+
+- `typecheck`、11 套单元/集成测试、`build`、`check:vue`、`check:pack` 全绿。
+- 真实 Chromium 手工验证（临时 harness，不入库）：原生 pan/zoom、fit、方向切换、
+  状态/转移/空白点击、tooltip、仿真启动/停止、Explorer 覆盖层。
+
 ## [0.16.0] - 2026-11-19
 
 ### Added
