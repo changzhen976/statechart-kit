@@ -46,6 +46,9 @@
 - 编辑态 `<scxml-view interactive="false">`，避免 autostart=false 时标签变成 disabled button：
   这样标签是 span，tooltip 的 hover/focus 和编辑器点击选中都可用；仿真态切回 interactive。
 - `typecheck`、11 套单元/集成测试、`build`、`check:baseline`、`check:vue`、`check:pack` 全绿。
+- `scxml-creator@0.14.5` 临时副本（同时升到 kit 0.17.0 + scxmljs 0.5.1）通过
+  `typecheck`、`build`、`test:smoke`、`test:model`、`test:kit090`、`test:kit013`
+  以及浏览器 `check-canvas-select`、`check-ui-layout`。
 - 真实 Chromium 手工验证（临时 harness，不入库）：原生 pan/zoom、fit、方向切换、
   状态/转移/空白点击、tooltip、仿真启动/停止、Explorer 覆盖层。
 
