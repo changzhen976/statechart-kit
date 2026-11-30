@@ -37,7 +37,12 @@
 
 ### Tests
 
-- `typecheck`、11 套单元/集成测试、`build`、`check:vue`、`check:pack` 全绿。
+- 新增 `check:canvas`：`test/canvas-app` fixture 由 Vite 构建，Playwright Chromium 驱动；
+  覆盖原生 pan/zoom/fit、状态/转移/空白点击、tooltip、方向切换、仿真、Explorer。
+  本地需 `PLAYWRIGHT_BROWSERS_PATH` 或 `npx playwright install chromium`；CI 在 Node 24 跑。
+- 编辑态 `<scxml-view interactive="false">`，避免 autostart=false 时标签变成 disabled button：
+  这样标签是 span，tooltip 的 hover/focus 和编辑器点击选中都可用；仿真态切回 interactive。
+- `typecheck`、11 套单元/集成测试、`build`、`check:baseline`、`check:vue`、`check:pack` 全绿。
 - 真实 Chromium 手工验证（临时 harness，不入库）：原生 pan/zoom、fit、方向切换、
   状态/转移/空白点击、tooltip、仿真启动/停止、Explorer 覆盖层。
 

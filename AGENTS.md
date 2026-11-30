@@ -48,6 +48,7 @@ npm run build         # tsup(core/engine/diagnostics) + Vite(Vue) + vue-tsc d.ts
 npm run verify:all    # typecheck + test + build + baseline + vue + pack
 npm run check:pack    # 真实打包/解包，按 exports map 导入
 npm run check:vue     # happy-dom 中挂载 dist/vue.js（含 Explorer 回归）
+npm run check:canvas  # Vite fixture + Playwright Chromium 的真实画布回归
 npm run preview:build # 只读预览容器的前端构建
 npm run preview:serve # 本地运行 preview 容器服务
 ```
@@ -169,7 +170,7 @@ const runner = new SessionRunner({ engine: 'sandboxed', domParser })
 | `test/verify-tooltip.ts` | 标签结构化属性/旧 title 回退、精确 transition 匹配、tooltip 定位、hover/focus/touch、title 归属、同树 aria、可聚焦性、重绘/卸载清理 |
 | `test/verify-event-visibility.ts` | raise、internal-only 守卫、自动延时例外、`#_internal`、round-trip、混合 error、`internalOnlyEvents`、生产者冲突、根级元数据、旧 external 导入降级 |
 
-发布前必须 `npm run verify:all` 全绿。`check:baseline -- --donor` 需要本地
+发布前必须 `npm run verify:all` 全绿；`check:canvas` 需要 `npx playwright install chromium`（CI 只在 Node 24 跑）。`check:baseline -- --donor` 需要本地
 `../scxml-creator` donor 工作区，仅开发机可用。
 
 ## 8. 改动流程

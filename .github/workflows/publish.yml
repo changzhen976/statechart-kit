@@ -64,5 +64,11 @@ jobs:
       - name: Full verification
         run: npm run verify:all
 
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Canvas browser regression
+        run: npm run check:canvas
+
       - name: Publish with provenance
         run: npm publish --access public --provenance

@@ -79,7 +79,8 @@
     "test:host-events": "tsx test/verify-host-events.ts",
     "preview:build": "vite build --config preview/vite.config.ts",
     "preview:serve": "node preview/server.mjs",
-    "test:visibility": "tsx test/verify-event-visibility.ts"
+    "test:visibility": "tsx test/verify-event-visibility.ts",
+    "check:canvas": "node scripts/check-canvas.mjs"
   },
   "dependencies": {
     "@tinyactors/scxmljs": "0.5.1"
@@ -89,6 +90,7 @@
     "@vitejs/plugin-vue": "^6.0.10",
     "@xmldom/xmldom": "^0.9.12",
     "happy-dom": "^21.0.4",
+    "playwright": "^1.65.1",
     "tsup": "^8.5.0",
     "tsx": "^4.23.15",
     "typescript": "^5.9.0",

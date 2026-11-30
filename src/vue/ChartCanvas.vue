@@ -490,6 +490,7 @@ function onPointerUp(e: PointerEvent): void {
         ref="viewEl"
         class="view"
         :direction="dirName"
+        :interactive="editor.sim.running"
         autostart="false"
         trusted
         event-forms="off"

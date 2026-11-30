@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "generatedAt": "2026-11-26T15:29:40.778Z",
+  "generatedAt": "2026-11-30T13:32:16.138Z",
   "package": "statechart-kit",
   "phase": "P4 (core/editor boundary, BASE_POLICY, EditorModule)",
   "donor": {
@@ -52,7 +52,7 @@
     "src/vue/EditorHost.vue": "cd806f8ef367ed76534f882955b2eca5b774a6d17d0f3a6501400e6ec51938ad",
     "src/vue/Toolbar.vue": "82ff10188f6ff90b936e63be07ea45ffbc57cd1806c840ae5aaf09d2d850cf4b",
     "src/vue/StructurePanel.vue": "3e5b657fd8f0aacc221e293dc90f9aad9938ca4dcf9cc2c13f414ae808795f88",
-    "src/vue/ChartCanvas.vue": "43962674d30a4333b0046b97ae3e13449467cb852643f62683605270efa4a306",
+    "src/vue/ChartCanvas.vue": "86bd6006e06465082530bef1f1cc0708f085a0dd44a641dbe480db150697c7f5",
     "src/vue/canvas-select.ts": "1d8139144ecb737145d39bab9ad2befa33e61fd249cd1000f8b084efe23217fd",
     "src/vue/canvas-fit.ts": "ef1edc53d56b162dd70a66d7a98f377460e25065dbd51d8e29f33cd5f8fdee72",
     "src/vue/PropertyPanel.vue": "07a3653c34f37556166fd985ed0b958f2bf4ca29d5d69a154b12fac16cca240f",

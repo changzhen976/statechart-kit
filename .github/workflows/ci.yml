@@ -47,6 +47,14 @@ jobs:
       - name: Vue editor smoke
         run: npm run check:vue
 
+      - name: Install Playwright Chromium
+        if: matrix.node == '24.x'
+        run: npx playwright install --with-deps chromium
+
+      - name: Canvas browser regression
+        if: matrix.node == '24.x'
+        run: npm run check:canvas
+
       - name: Baseline drift check
         run: npm run check:baseline
 
