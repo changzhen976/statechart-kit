@@ -7,6 +7,8 @@
 - 升级 `@tinyactors/scxmljs` 到 `0.5.1`（精确版本）。该版本带来原生 zoom/pan/fit、
   无限画布、自环独立槽位、初始状态在环上的分层修复、portal 长边收纳和更紧凑的布局。
 - **破坏性变更：Node.js 最低版本改为 `>=22.3`**（与 scxmljs 0.5.1 的 engines 对齐）。
+- 直接依赖 `@tinyactors/scxmljs` 的宿主（scxml-creator / Node-RED）必须把直接依赖也升到
+  `0.5.1`；否则 kit 与宿主各带一套 `<scxml-view>`/custom element，升级不完整。
 - `ChartCanvas` 不再维护外层 `.zoom-pan` transform、固定 6000×4000 大画布和自绘
   zoom 按钮；缩放、平移、fit、移动端手势与键盘导航全部交给 `<scxml-view>`。
   方向切换、仿真开始/结束后通过 `zoom = null` 回到自动 fit。
@@ -34,6 +36,7 @@
   不包含该修复，仍需避开该结构或等待后续 fork/patch。
 - 官方 `<scxml-view>` 没有公开 pan API；本次不再依赖“复位到原点/保存视口”这类
   能力。当前“复位”语义是 `zoom = null` 的自动 fit。
+- 原生自动 fit 是左上对齐，不是旧版的居中；若必须居中，需要 fork 补 pan/center API。
 
 ### Tests
 
