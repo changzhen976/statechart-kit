@@ -19,4 +19,5 @@
 - [架构复盘与风险](internal/architecture-review.md)
 - [KIT-001–005 需求记录](internal/kit-requirements.md)
 - [npm 发布与宿主切换](internal/releasing.md)
+- [0.18.3 发布说明](release-0.18.3.md)：GitHub Release 摘要、兼容性与已知限制
 - [历史工作项](internal/work-items/)
