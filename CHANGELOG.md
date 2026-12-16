@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.18.0] - 2026-12-16
+
+### Changed
+
+- 升级 `@tinyactors/scxmljs` 到 `0.6.0`（精确版本）。0.6.0 把整张状态图作为单个
+  layered graph 布局：标签作为独立节点、长边直线化、共享错误终态合并主干，并改进
+  弯折/交叉；`layoutChart` API 与 `<scxml-view>` 元素代码保持不变。
+- `SessionRunner` 适配 0.6.0 的终态时序：最后一个 `macrostep` 现在在 `done` 之前
+  携带终态配置，`onMacro` 已经派发终态 `active` 时，`onDone` 不再重复派发同一组；
+  旧引擎的 `onDone` 兜底仍然保留。
+- `RunnerDoneEvent` 新增可选 `disposed` 字段（仅 `dispose()` 结束会话时为 `true`）。
+- 保持 Node.js `>=22.3`（0.6.0 engines 要求）。
+
+### Known
+
+- KIT-002 仍未修复：parallel 下直接挂 history 且转移指向 history 时，0.6.0 的
+  `layoutChart` 仍抛异常（错误变为 `Cannot read properties of undefined (reading 'add')`）。
+- 0.6.0 的布局面积约增加，编辑器原生 fit 仍是左上对齐；需要在后续布局/视觉回归中
+  重新评估。
+
+### Tests
+
+- 新增终态 `active` 只派发一次的回归断言；全套 typecheck/11 套测试通过。
+- 0.5.1 基线：`trafficLightDoc` bends 6→2、`faultCondDoc` bends 18→14、
+  `extremeDemoDoc` crossings 4→1（基于固定 measure 的抽样）。
+
 ## [0.17.0] - 2026-11-30
 
 ### Changed

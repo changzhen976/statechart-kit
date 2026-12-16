@@ -79,6 +79,8 @@ export interface RunnerDoneEvent {
   data: unknown
   /** 进入终态前的最后一批 entered 状态（至少包含顶层 final 的 id） */
   states: string[]
+  /** 终态是否由 dispose() 结束（scxmljs 0.6+）；正常运行到终态时省略 */
+  disposed?: boolean
 }
 
 /** 会话抛出 SCXML 错误事件（不一定是致命错误，图表仍可 transition on error.*）。 */
@@ -341,13 +343,16 @@ export class SessionRunner {
     let sawMacrostep = false
     let doneSeen = false
     let lastEntered: string[] = []
+    let lastMacroActive: string[] = []
     const current = (): boolean =>
       this.session === session && generation === this.generation
 
     const onMacro = (): void => {
       if (!current() || doneSeen) return
       sawMacrostep = true
-      this.emit({ type: 'active', ids: session.activeStateIds() })
+      const ids = session.activeStateIds()
+      lastMacroActive = ids
+      this.emit({ type: 'active', ids })
     }
     const onMicro = (e: MicrostepEvent): void => {
       if (!current()) return
@@ -376,9 +381,19 @@ export class SessionRunner {
       if (!current()) return
       const states = lastEntered.length ? [...lastEntered] : session.activeStateIds()
       doneSeen = true
-      if (states.length) this.emit({ type: 'active', ids: states })
+      // scxmljs 0.6+ reports the terminal macrostep before done with the final
+      // configuration; that macrostep already emitted the final active set.
+      // Older engines reported the macrostep after done, so keep the fallback.
+      const alreadyActive =
+        lastMacroActive.length > 0 && states.every((id) => lastMacroActive.includes(id))
+      if (states.length && !alreadyActive) this.emit({ type: 'active', ids: states })
       this.log('lifecycle', '会话已到达终态结束')
-      this.emit({ type: 'done', data: e.data, states })
+      this.emit({
+        type: 'done',
+        data: e.data,
+        states,
+        ...(e.disposed ? { disposed: true } : {}),
+      })
     }
     const onSendEv = (e: SendEvent): void => {
       if (!current()) return

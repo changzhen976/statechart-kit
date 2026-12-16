@@ -23,11 +23,11 @@ Node-RED 节点与总线、部署与草稿锁都不在本包范围内。
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | `0.17.0` |
+| 版本 | `0.18.0` |
 | 分支 | `main` |
 | 入口 | `.` / `./engine` / `./vue` / `./diagnostics/zh` |
 | Node | `>=22.3` |
-| 运行时依赖 | `@tinyactors/scxmljs@0.5.1` |
+| 运行时依赖 | `@tinyactors/scxmljs@0.6.0` |
 | Vue | optional peer `^3.5` |
 | 诊断 | `{code, params}`，中文格式化在 `diagnostics/zh` |
 

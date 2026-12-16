@@ -208,6 +208,7 @@ console.log('── 4e) done.states 与终态 active ──')
   const after = events.slice(doneAt + 1)
   assert(!after.some((e) => e.type === 'active' && e.ids.length === 0), 'done 后不再发送空 active')
   assert(events.some((e) => e.type === 'active' && e.ids.includes('done')), '终态 active 仍可在 done 前观察到')
+  assert(events.filter((e) => e.type === 'active' && e.ids.includes('done')).length === 1, '终态 active 只派发一次')
   await runner.stop()
 }
 

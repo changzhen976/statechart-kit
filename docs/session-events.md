@@ -15,7 +15,7 @@ import type {
 | 事件 | 字段 | 说明 |
 | --- | --- | --- |
 | `send` | `name`, `data`, `target`, `sendid?` | 每次 `<send>` 恰好一次；`target` 默认 `''` |
-| `done` | `data`, `states` | 顶层 final 的 donedata + 进入终态的最后一批状态 |
+| `done` | `data`, `states`, `disposed?` | 顶层 final 的 donedata + 进入终态的最后一批状态；`dispose()` 结束时 `disposed: true` |
 | `error` | `kind`, `message`, 可选定位字段 | SCXML 错误事件；不一定是致命错误 |
 
 ## `done`
@@ -25,6 +25,8 @@ interface RunnerDoneEvent {
   type: 'done'
   data: unknown
   states: string[]
+  /** 仅 dispose() 结束会话时为 true（scxmljs 0.6+） */
+  disposed?: boolean
 }
 ```
 
@@ -32,6 +34,7 @@ interface RunnerDoneEvent {
 - `states` 至少包含顶层 final 的 id；parallel/nested 场景取最后一次 microstep 的
   `entered` 状态；
 - runner 在 `done` 前会发一次终态 `active`；`done` 之后不再发空 `active: []`；
+- scxmljs 0.6+ 的最后一个 `macrostep` 在 `done` 前携带终态配置，runner 会去重，终态 `active` 只发一次；
 - `status='done'` 后 `runner.running` 仍为 true，直到 `stop()`。
 
 ## `error`

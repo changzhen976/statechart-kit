@@ -246,7 +246,7 @@ import {
 
 ## 兼容性
 
-- 版本 `0.17.0`，Node.js >= 22.3，ESM only；
+- 版本 `0.18.0`，Node.js >= 22.3，ESM only；
 - `vue` 是 optional peer；
 - `ProjectDoc` / SCXML 输出在 0.15 线保持稳定；
 - `TransitionEdge.target` 可为 `null`，`ListenEdge.target` / `EventOrigin.target` 同步可空；
