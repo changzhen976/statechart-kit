@@ -1,0 +1,18 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>statechart-kit layout check</title>
+    <style>
+      html, body { margin: 0; background: #fff; font-family: system-ui, sans-serif; }
+      #view { display: block; width: 1200px; height: 900px; --scxml-max-scale: 1.8; --scxml-height: 900px; }
+      #view::part(help), #view::part(controls), #view::part(zoom), #view::part(fit) { display: none; }
+      #report { position: fixed; left: 0; top: 0; font: 12px monospace; white-space: pre; background: #fff; }
+    </style>
+  </head>
+  <body>
+    <scxml-view id="view" autostart="false" trusted fit></scxml-view>
+    <pre id="report">loading</pre>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
