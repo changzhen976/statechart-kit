@@ -8,6 +8,11 @@
  * KIT-002 (parallel directly containing history) is intentionally not in the
  * corpus: it is a known upstream limitation and must not be flipped into a
  * "passing" assertion.
+ *
+ * Box classes: `container` is an expanded compound/parallel, `leaf` covers
+ * atomic/final/history. History boxes participate in all box checks. A final or
+ * history edge may enter its terminal box only near the edge endpoint (the
+ * native view's port overlap); other edge-through-box hits still fail.
  */
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
@@ -33,16 +38,16 @@ const cases = [
 ]
 // Baseline measured from scxmljs 0.6.0 in docs/internal/work-items/0.18-scxmljs-0.6.0.md.
 const thresholds = {
-  'trafficLight-right': { crossings: 0, collinear: 0, edgeLeaf: 1 },
-  'entryExit-right': { crossings: 0, collinear: 0, edgeLeaf: 0 },
-  'delayCancel-right': { crossings: 0, collinear: 0, edgeLeaf: 1 },
-  'faultCond-right': { crossings: 0, collinear: 0, edgeLeaf: 0 },
-  'actionDemo-right': { crossings: 0, collinear: 1, edgeLeaf: 0 },
-  'extreme-right': { crossings: 1, collinear: 1, edgeLeaf: 0 },
-  'parallelHistory-right': { crossings: 0, collinear: 0, edgeLeaf: 0 },
-  'faultCond-down': { crossings: 0, collinear: 1, edgeLeaf: 0 },
-  'extreme-down': { crossings: 1, collinear: 0, edgeLeaf: 0 },
-  'parallelHistory-down': { crossings: 0, collinear: 0, edgeLeaf: 0 },
+  'trafficLight-right': { crossings: 0, collinear: 0 },
+  'entryExit-right': { crossings: 0, collinear: 0 },
+  'delayCancel-right': { crossings: 0, collinear: 0 },
+  'faultCond-right': { crossings: 0, collinear: 0 },
+  'actionDemo-right': { crossings: 0, collinear: 1 },
+  'extreme-right': { crossings: 1, collinear: 1 },
+  'parallelHistory-right': { crossings: 0, collinear: 0 },
+  'faultCond-down': { crossings: 0, collinear: 1 },
+  'extreme-down': { crossings: 1, collinear: 0 },
+  'parallelHistory-down': { crossings: 0, collinear: 0 },
 }
 
 let pass = 0
@@ -123,8 +128,7 @@ try {
       for (let i = 0; i < labels.length; i++) for (let j = i + 1; j < labels.length; j++) {
         if (area(labels[i], labels[j])) labelLabel.push([labels[i].text, labels[j].text])
       }
-      const leafs = boxes.filter((b) => !/container/.test(b.cls)
-        && !/history/.test(b.cls))
+      const leafs = boxes.filter((b) => !/container/.test(b.cls))
       const headers = boxes.filter((b) => b.header).map((b) => ({ ...b.header, id: b.id }))
       const labelLeaf = []
       for (const l of labels) for (const b of leafs) if (area(l, b)) labelLeaf.push([l.text, b.id])
@@ -136,22 +140,29 @@ try {
       }
       const edgeLeaf = []
       const edgeHeader = []
-      for (let ei = 0; ei < edges.length; ei++) for (const [a, b] of edges[ei]) {
-        const len = Math.hypot(b.x - a.x, b.y - a.y)
-        const n = Math.max(2, Math.ceil(len / 4))
-        for (let k = 1; k < n; k++) {
-          const x = a.x + (b.x - a.x) * k / n
-          const y = a.y + (b.y - a.y) * k / n
-          let hit = false
-          for (const bx of leafs) if (x > bx.x + 2 && x < bx.x + bx.w - 2 && y > bx.y + 2 && y < bx.y + bx.h - 2) {
-            edgeLeaf.push([ei, bx.id])
-            hit = true
-            break
-          }
-          if (hit) continue
-          for (const hx of headers) if (x > hx.x + 2 && x < hx.x + hx.w - 2 && y > hx.y + 2 && y < hx.y + hx.h - 2) {
-            edgeHeader.push([ei, hx.id])
-            break
+      for (let ei = 0; ei < edges.length; ei++) {
+        const end = edges[ei].at(-1)?.[1] ?? edges[ei][0]?.[1]
+        for (const [a, b] of edges[ei]) {
+          const len = Math.hypot(b.x - a.x, b.y - a.y)
+          const n = Math.max(2, Math.ceil(len / 4))
+          for (let k = 1; k < n; k++) {
+            const x = a.x + (b.x - a.x) * k / n
+            const y = a.y + (b.y - a.y) * k / n
+            let hit = false
+            for (const bx of leafs) {
+              if (!(x > bx.x + 2 && x < bx.x + bx.w - 2 && y > bx.y + 2 && y < bx.y + bx.h - 2)) continue
+              const terminal = bx.cls.split(/\s+/).some((c) => c === 'final' || c === 'history')
+              const nearEndpoint = terminal && end && Math.hypot(x - end.x, y - end.y) <= 12
+              if (nearEndpoint) continue
+              edgeLeaf.push([ei, bx.id])
+              hit = true
+              break
+            }
+            if (hit) continue
+            for (const hx of headers) if (x > hx.x + 2 && x < hx.x + hx.w - 2 && y > hx.y + 2 && y < hx.y + hx.h - 2) {
+              edgeHeader.push([ei, hx.id])
+              break
+            }
           }
         }
       }
@@ -204,10 +215,10 @@ try {
     assert(data.labelLeaf.length === 0, `${key}: 标签-叶子状态框重叠为 0`)
     assert(data.labelHeader.length === 0, `${key}: 标签-容器 header 重叠为 0`)
     assert(data.leafOverlap.length === 0, `${key}: 叶子状态框互不重叠`)
-    assert(data.edgeHeader.length === 0, `${key}: 边不穿容器 header`)
     assert(data.crossings <= t.crossings, `${key}: crossings ${data.crossings} <= ${t.crossings}`)
     assert(data.collinear <= t.collinear, `${key}: collinear ${data.collinear} <= ${t.collinear}`)
-    assert(data.edgeLeaf.length <= t.edgeLeaf, `${key}: edgeLeaf ${data.edgeLeaf.length} <= ${t.edgeLeaf}`)
+    assert(data.edgeLeaf.length === 0, `${key}: edgeLeaf 0`)
+    assert(data.edgeHeader.length === 0, `${key}: edgeHeader 0`)
   }
   console.log(`\ncheck:layout ${pass} 通过 / ${fail} 失败`)
   if (fail) process.exitCode = 1

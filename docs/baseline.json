@@ -1,12 +1,12 @@
 {
   "schema": 2,
-  "generatedAt": "2026-12-16T03:05:33.372Z",
+  "generatedAt": "2026-12-16T06:22:10.313Z",
   "package": "statechart-kit",
   "phase": "P4 (core/editor boundary, BASE_POLICY, EditorModule)",
   "donor": {
     "name": "scxml-creator",
     "path": "../scxml-creator",
-    "head": "5c0611f",
+    "head": "16116fe",
     "headDate": "2026-12-16",
     "coreCommit": "b685abe",
     "coreCommitDate": "2026-11-10",
@@ -15,7 +15,7 @@
     "clean": true
   },
   "hashes": {
-    "src/core/index.ts": "db34c0bc1b51a977d38e717349402649d3f4994abfe6ebe00cfb7a88000ff262",
+    "src/core/index.ts": "e8fcbccbeffb8ed34ba6424c2de76be9b1cb2d54b3ff38f53bb08a4a8a41c545",
     "src/core/model.ts": "9c04db7bb7b59cb3811499eb86a6d495eb21576fba7dbff5bdf13637e017e0f9",
     "src/core/serializer.ts": "07a1bc28cfcbb6c5ff2290e77a951a2331eb21b018549292f5e0eccfd145d823",
     "src/core/action-parse.ts": "8977e30fc1d1a5c5acc2981b030c8fe426e373668715f892df46984647962ed3",
@@ -34,7 +34,7 @@
     "src/core/cdata.ts": "6712716be850bca088f14bee52c25ca41b21fb5bb6f5442166f761a4cd312bd0",
     "src/core/serialize-checked.ts": "824309b6b523272a03779b6b0f40e972ef306d56c31725b33a7ad42b71b223da",
     "src/engine/index.ts": "e93152d4b16f435717b7c916d705b81e86ca7bc0da8146cf60d3c422e2fcbfb5",
-    "src/engine/session-runner.ts": "8d7b166b50fc7693b01fda49ac35ff03bcd22c899f27816cbc82b9bc6753347e",
+    "src/engine/session-runner.ts": "88b3348258cf6b2a67db73ad7aa496cf42cc77e4a272bea046d78524fa1da347",
     "src/engine/validator.ts": "f77c0301ed587857729aa5a0c52c508b5a1d9580eb8671b345352347ddaf0f33",
     "src/engine/engine-loader.ts": "fdd77d765cf437550d5f8a4a934bbc274d791188f394d44d906e4215032dc96d",
     "src/diagnostics/zh.ts": "8dbe54edfd66d864fb64d18ea9b3d33a2f85a2296593aaf885a9a6afd5742ab3",
@@ -52,7 +52,7 @@
     "src/vue/EditorHost.vue": "cd806f8ef367ed76534f882955b2eca5b774a6d17d0f3a6501400e6ec51938ad",
     "src/vue/Toolbar.vue": "82ff10188f6ff90b936e63be07ea45ffbc57cd1806c840ae5aaf09d2d850cf4b",
     "src/vue/StructurePanel.vue": "3e5b657fd8f0aacc221e293dc90f9aad9938ca4dcf9cc2c13f414ae808795f88",
-    "src/vue/ChartCanvas.vue": "f5d8e7624e1ddf810bcb747f4067ed3c6d2541dfa9d56fda36662972dacb507f",
+    "src/vue/ChartCanvas.vue": "3c90aa77913b8f182dde0bedbc7f1e7f146d8f4629e2bf8e1c7633be88ee0abc",
     "src/vue/canvas-select.ts": "1d8139144ecb737145d39bab9ad2befa33e61fd249cd1000f8b084efe23217fd",
     "src/vue/canvas-fit.ts": "ef1edc53d56b162dd70a66d7a98f377460e25065dbd51d8e29f33cd5f8fdee72",
     "src/vue/PropertyPanel.vue": "792ab528ca308eb61bc0ff8053204db9b5b237405781ed7373d062ea6dc79621",

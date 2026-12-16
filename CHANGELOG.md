@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.18.3] - 2026-12-16
+
+### Changed
+
+- 抽出并导出 core helper `stateDescriptions(doc)`（state id → 非空 description 映射），
+  `ChartCanvas` 与 creator `MachineCanvas` 共用，不再各自复制过滤规则。
+- `SessionRunner` 的 `send` 事件复用 `sendFields()`，与 `sendscheduled` /
+  `sendcancelled` 保持同一字段映射。
+- `check:layout` 收紧：history box 纳入标签/状态框/边检查；终态与历史入边只允许
+  端点 12px 容差，移除 `trafficLight` / `delayCancel` 的 case 级 `edgeLeaf` 豁免。
+
+### Tests
+
+- `verify:release` 全绿；`check:canvas` 25 项、`check:layout` 80 项；
+- creator 清理后重新构建/部署验证。
+
 ## [0.18.2] - 2026-12-16
 
 ### Added

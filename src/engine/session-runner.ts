@@ -157,9 +157,9 @@ export interface RunnerErrorEvent {
 function sendFields(message: OutboundSend): Pick<RunnerSendEvent, 'name' | 'data' | 'target' | 'sendid' | 'sendType'> {
   return {
     name: message.event,
+    data: message.data,
     target: message.target,
     sendType: message.type,
-    ...(message.data !== undefined ? { data: message.data } : {}),
     ...(message.sendid !== undefined ? { sendid: message.sendid } : {}),
   }
 }
@@ -472,11 +472,7 @@ export class SessionRunner {
       )
       this.emit({
         type: 'send',
-        name,
-        data,
-        target: e.message.target,
-        ...(e.message.sendid !== undefined ? { sendid: e.message.sendid } : {}),
-        sendType: e.message.type,
+        ...sendFields(e.message),
         delay: e.delay,
         ...(e.processor ? { processor: e.processor.type } : {}),
         ...(e.triggerId !== undefined ? { triggerId: e.triggerId } : {}),
