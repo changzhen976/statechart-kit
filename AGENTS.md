@@ -23,7 +23,7 @@ Node-RED 节点与总线、部署与草稿锁都不在本包范围内。
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | `0.18.0` |
+| 版本 | `0.18.1` |
 | 分支 | `main` |
 | 入口 | `.` / `./engine` / `./vue` / `./diagnostics/zh` |
 | Node | `>=22.3` |
@@ -49,6 +49,8 @@ npm run verify:all    # typecheck + test + build + baseline + vue + pack
 npm run check:pack    # 真实打包/解包，按 exports map 导入
 npm run check:vue     # happy-dom 中挂载 dist/vue.js（含 Explorer 回归）
 npm run check:canvas  # Vite fixture + Playwright Chromium 的真实画布回归
+npm run check:layout  # 布局几何硬门禁（标签/状态框/交叉/共线阈值）
+npm run verify:release # verify:all + check:canvas + check:layout
 npm run preview:build # 只读预览容器的前端构建
 npm run preview:serve # 本地运行 preview 容器服务
 ```

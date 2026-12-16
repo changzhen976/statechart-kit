@@ -468,8 +468,8 @@
 }
 
 scxml-view::part(frame) { height: 100%; }
-/* 编辑器的点击选中优先于官方的 per-state help 按钮；help 在只读预览/宿主里仍可自行启用。 */
-scxml-view::part(help) { display: none; }
+/* 默认保持编辑器点击选中优先于官方 per-state help；宿主可用 features.nativeStateHelp 打开。 */
+.chart-host.help-hidden scxml-view::part(help) { display: none; }
 scxml-view::part(controls) { display: none; }
 scxml-view::part(canvas) { scrollbar-width: none; }
 scxml-view::part(canvas)::-webkit-scrollbar { width: 0; height: 0; display: none; }

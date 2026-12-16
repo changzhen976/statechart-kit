@@ -347,5 +347,65 @@ console.log('── 6) send 与日志同源且监听器隔离 ──')
   await runner.stop()
 }
 
+console.log('── 7) 0.6 观察事件：enqueue / sendscheduled / sendcancelled / send fields ──')
+{
+  const runner = new SessionRunner({ domParser, engine: 'trusted' })
+  const events = collect(runner)
+  await runner.start(
+    xmlOpen(`
+      <state id="a">
+        <onentry><send event="later" delay="1000ms" id="d"/></onentry>
+        <transition event="go" target="f"/>
+      </state>
+      <final id="f"/>
+    `),
+  )
+  runner.trySend('go')
+  await runner.settled()
+  const enqueue = events.find((e) => e.type === 'enqueue' && e.event.name === 'go')
+  const scheduled = events.find((e) => e.type === 'sendscheduled' && e.name === 'later')
+  const cancelled = events.find((e) => e.type === 'sendcancelled' && e.name === 'later')
+  assert(enqueue?.type === 'enqueue' && enqueue.queue === 'external' && typeof enqueue.id === 'number', 'enqueue 透传 queue/id')
+  assert(scheduled?.type === 'sendscheduled' && scheduled.delay === 1000 && scheduled.sendid === 'd', 'sendscheduled 透传延迟/sendid')
+  assert(cancelled?.type === 'sendcancelled' && cancelled.reason === 'exit', '退出状态时 sendcancelled(reason=exit)')
+  await runner.stop()
+}
+
+console.log('── 8) 0.6 send 字段：delay / sendType / triggerId ──')
+{
+  const runner = new SessionRunner({ domParser, engine: 'trusted' })
+  const events = collect(runner)
+  await runner.start(
+    xmlOpen(`
+      <state id="a">
+        <transition event="go" target="f"><send event="ping"/></transition>
+      </state>
+      <final id="f"/>
+    `),
+  )
+  runner.trySend('go')
+  await runner.settled()
+  const go = events.find((e) => e.type === 'enqueue' && e.event.name === 'go')
+  const sent = events.find((e) => e.type === 'send' && e.name === 'ping')
+  assert(sent?.type === 'send' && sent.delay === 0 && typeof sent.sendType === 'string', 'send 透传 delay/sendType')
+  assert(sent?.type === 'send' && go?.type === 'enqueue' && sent.triggerId === go.id, 'send.triggerId 指向触发它的 enqueue id')
+  await runner.stop()
+}
+
+console.log('── 9) macrostep 中同步 stop：0.6 立即结束，不泄漏' + ' ──')
+{
+  const runner = new SessionRunner({ domParser, engine: 'trusted' })
+  let stopped = false
+  runner.on((e) => {
+    if (e.type === 'active' && e.ids.includes('a') && !stopped) {
+      stopped = true
+      void runner.stop()
+    }
+  })
+  await runner.start(xmlOpen(`<state id="a"/>`))
+  await sleep(30)
+  assert(!runner.running, 'macrostep 监听内 stop 后 runner 不再持有会话')
+}
+
 console.log(`\n结果：${pass} 通过 / ${fail} 失败`)
 process.exit(fail ? 1 : 0)

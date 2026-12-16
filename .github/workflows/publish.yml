@@ -70,5 +70,8 @@ jobs:
       - name: Canvas browser regression
         run: npm run check:canvas
 
+      - name: Layout browser regression
+        run: npm run check:layout
+
       - name: Publish with provenance
         run: npm publish --access public --provenance

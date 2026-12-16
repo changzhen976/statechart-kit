@@ -44,6 +44,8 @@ const mounted = mountEditor('#app', {
     deploy: false,
     exit: false,
     canvasTransitionTooltip: true,
+    nativeStateHelp: new URLSearchParams(location.search).get('nativeHelp') === '1',
+    canvasEventForms: new URLSearchParams(location.search).get('eventForms') === '1',
   },
   adapter: {
     load: () => null,

@@ -13,6 +13,10 @@ export interface EditorFeatures {
   canvas: boolean
   /** 转移标签完整条件 tooltip（默认关闭，KIT-017） */
   canvasTransitionTooltip?: boolean
+  /** 显示官方 <scxml-view> 的 per-state help 按钮/弹层（默认关闭，保持编辑器点击选中） */
+  nativeStateHelp?: boolean
+  /** 仿真态允许官方事件数据表单（默认关闭；编辑态始终 off） */
+  canvasEventForms?: boolean
   /** 仿真时显示官方 <scxml-explorer> 覆盖层（默认关闭） */
   explorer?: boolean
   /** 右栏属性面板 */
@@ -48,6 +52,8 @@ export const DEFAULT_FEATURES: EditorFeatures = {
   structure: true,
   canvas: true,
   canvasTransitionTooltip: false,
+  nativeStateHelp: false,
+  canvasEventForms: false,
   explorer: false,
   properties: true,
   structuredActions: true,

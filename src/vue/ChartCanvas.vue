@@ -40,6 +40,10 @@ import { CANVAS_INITIAL_W } from './canvas-fit'
 
 const editor = useEditor()
 
+const allowEventForms = computed(
+  () => editor.features.canvasEventForms === true && editor.sim.running,
+)
+
 const selectionText = computed(() => {
   if (editor.selection.kind === 'state' && editor.selectedState) {
     return `状态：${editor.selectedState.label || editor.selectedState.id}（${editor.selectedState.id}）`
@@ -478,7 +482,7 @@ function onPointerUp(e: PointerEvent): void {
 </script>
 
 <template>
-  <div class="chart-host">
+  <div class="chart-host" :class="{ 'help-hidden': editor.features.nativeStateHelp !== true }">
     <div
       ref="panEl"
       class="zoom-pan"
@@ -493,7 +497,7 @@ function onPointerUp(e: PointerEvent): void {
         :interactive="editor.sim.running"
         autostart="false"
         trusted
-        event-forms="off"
+        :event-forms="allowEventForms ? 'auto' : 'off'"
       ></scxml-view>
       <div v-if="explorerOn" class="explorer-host">
         <scxml-explorer ref="explorerEl" @scxml-select="onExplorerSelect"></scxml-explorer>

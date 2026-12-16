@@ -22,6 +22,11 @@ import type {
   SCXMLErrorKind,
   SCXMLSession,
   SendEvent,
+  EnqueueEvent,
+  SendScheduledEvent,
+  SendCancelledEvent,
+  SCXMLEvent,
+  OutboundSend,
 } from '@tinyactors/scxmljs/trusted'
 import {
   fitData,
@@ -70,6 +75,53 @@ export interface RunnerSendEvent {
   target: string
   /** <send id> / idlocation；仅声明时存在（匿名延时发送没有） */
   sendid?: string
+  /** <send> 的 canonical type URI（scxmljs 0.6+） */
+  sendType?: string
+  /** 延时毫秒；未延时为 0（scxmljs 0.6+） */
+  delay?: number
+  /** 自定义 I/O processor 的 canonical type URI；SCXML 处理器时省略 */
+  processor?: string
+  /** 触发这次 <send> 的 enqueue id（scxmljs 0.6+） */
+  triggerId?: number
+}
+
+/** 延时 <send> 已调度（scxmljs 0.6+）。 */
+export interface RunnerSendScheduledEvent {
+  type: 'sendscheduled'
+  name: string
+  data?: unknown
+  target: string
+  sendid?: string
+  sendType?: string
+  delay: number
+  processor?: string
+  /** 触发调度时的 enqueue id */
+  triggerId?: number
+}
+
+/** 延时 <send> 被取消（scxmljs 0.6+）。 */
+export interface RunnerSendCancelledEvent {
+  type: 'sendcancelled'
+  name: string
+  data?: unknown
+  target: string
+  sendid?: string
+  sendType?: string
+  delay: number
+  processor?: string
+  /** cancel=显式 <cancel>；exit=退出/终态清理 */
+  reason: 'cancel' | 'exit'
+}
+
+/** 一次事件被放入会话队列（外部或内部；scxmljs 0.6+）。 */
+export interface RunnerEnqueueEvent {
+  type: 'enqueue'
+  id: number
+  event: SCXMLEvent
+  queue: 'external' | 'internal'
+  /** 自定义 I/O processor 的 canonical type URI；SCXML 处理器时省略 */
+  processor?: string
+  dropped: boolean
 }
 
 /** 会话到达顶层终态；引擎 status 变为 done，但 runner.running 仍为 true 直到 stop()。 */
@@ -100,6 +152,16 @@ export interface RunnerErrorEvent {
   actionIndex?: number
   /** 出错元素的可序列化描述；宿主无需依赖 DOM */
   element?: { localName: string; id?: string }
+}
+
+function sendFields(message: OutboundSend): Pick<RunnerSendEvent, 'name' | 'data' | 'target' | 'sendid' | 'sendType'> {
+  return {
+    name: message.event,
+    target: message.target,
+    sendType: message.type,
+    ...(message.data !== undefined ? { data: message.data } : {}),
+    ...(message.sendid !== undefined ? { sendid: message.sendid } : {}),
+  }
 }
 
 function elementTagName(node: Node): string {
@@ -170,6 +232,9 @@ export type RunnerEvent =
   | { type: 'active'; ids: string[] }
   | { type: 'fired'; pairs: FiredPair[] }
   | RunnerSendEvent
+  | RunnerSendScheduledEvent
+  | RunnerSendCancelledEvent
+  | RunnerEnqueueEvent
   | RunnerDoneEvent
   | RunnerErrorEvent
   | RunnerLogEvent
@@ -411,10 +476,48 @@ export class SessionRunner {
         data,
         target: e.message.target,
         ...(e.message.sendid !== undefined ? { sendid: e.message.sendid } : {}),
+        sendType: e.message.type,
+        delay: e.delay,
+        ...(e.processor ? { processor: e.processor.type } : {}),
+        ...(e.triggerId !== undefined ? { triggerId: e.triggerId } : {}),
+      })
+    }
+    const onEnqueue = (e: EnqueueEvent): void => {
+      if (!current()) return
+      this.emit({
+        type: 'enqueue',
+        id: e.id,
+        event: e.event,
+        queue: e.queue,
+        ...(e.processor ? { processor: e.processor.type } : {}),
+        dropped: e.dropped,
+      })
+    }
+    const onSendScheduled = (e: SendScheduledEvent): void => {
+      if (!current()) return
+      this.emit({
+        ...sendFields(e.message),
+        type: 'sendscheduled',
+        delay: e.delay,
+        ...(e.processor ? { processor: e.processor.type } : {}),
+        ...(e.triggerId !== undefined ? { triggerId: e.triggerId } : {}),
+      })
+    }
+    const onSendCancelled = (e: SendCancelledEvent): void => {
+      if (!current()) return
+      this.emit({
+        ...sendFields(e.message),
+        type: 'sendcancelled',
+        delay: e.delay,
+        reason: e.reason,
+        ...(e.processor ? { processor: e.processor.type } : {}),
       })
     }
 
     session.addEventListener('send', onSendEv)
+    session.addEventListener('enqueue', onEnqueue)
+    session.addEventListener('sendscheduled', onSendScheduled)
+    session.addEventListener('sendcancelled', onSendCancelled)
     session.addEventListener('macrostep', onMacro)
     session.addEventListener('microstep', onMicro)
     session.addEventListener('log', onLog)
@@ -422,6 +525,9 @@ export class SessionRunner {
     session.addEventListener('done', onDone)
     this.off = [
       () => session.removeEventListener('send', onSendEv),
+      () => session.removeEventListener('enqueue', onEnqueue),
+      () => session.removeEventListener('sendscheduled', onSendScheduled),
+      () => session.removeEventListener('sendcancelled', onSendCancelled),
       () => session.removeEventListener('macrostep', onMacro),
       () => session.removeEventListener('microstep', onMicro),
       () => session.removeEventListener('log', onLog),

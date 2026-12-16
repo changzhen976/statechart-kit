@@ -120,6 +120,11 @@ try {
   })
   assert(viewAttrs.trusted, 'scxml-view 使用 trusted 编辑预览')
   assert(viewAttrs.eventForms === 'off', '编辑态 event-forms=off')
+  const defaultHelp = await page.evaluate(() => {
+    const help = document.querySelector('scxml-view')?.shadowRoot?.querySelector('[part~="help"]')
+    return help ? getComputedStyle(help).display : null
+  })
+  assert(defaultHelp === 'none', '默认 features.nativeStateHelp=false 隐藏 help')
 
   const canvasBox = await page.locator('scxml-view .canvas').boundingBox()
   assert(!!canvasBox && canvasBox.height > 300, '原生 canvas 填满编辑器高度')
@@ -220,6 +225,38 @@ try {
   const explorer = page.locator('scxml-explorer')
   assert(await explorer.count() === 1, 'Explorer 覆盖层打开')
   assert(await page.evaluate(() => !!document.querySelector('scxml-explorer')?.shadowRoot), 'Explorer 已升级')
+
+  // per-feature 开关：nativeStateHelp 显示 help；canvasEventForms 只在仿真态启用。
+  const featurePage = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  const featureErrors = []
+  featurePage.on('pageerror', (err) => featureErrors.push(err.message))
+  await featurePage.goto(`${served.url}?nativeHelp=1&eventForms=1`, { waitUntil: 'load' })
+  await featurePage.locator('scxml-view .box').first().waitFor()
+  await sleep(200)
+  const featureState = await featurePage.evaluate(() => {
+    const view = document.querySelector('scxml-view')
+    const help = view?.shadowRoot?.querySelector('[part~="help"]')
+    return {
+      help: help ? getComputedStyle(help).display : null,
+      forms: view?.getAttribute('event-forms'),
+    }
+  })
+  assert(featureState.help !== 'none', 'features.nativeStateHelp=true 显示 help')
+  assert(featureState.forms === 'off', '编辑态即使开启开关也保持 event-forms=off')
+  await featurePage.evaluate(async () => {
+    await window.__mounted.editor.run()
+  })
+  await sleep(300)
+  assert(await featurePage.evaluate(() => document.querySelector('scxml-view')?.getAttribute('event-forms')) === 'auto', 'canvasEventForms=true 仿真态使用 event-forms=auto')
+  await featurePage.evaluate(async () => { await window.__mounted.editor.stopSim() })
+  await featurePage.close()
+  if (featureErrors.length) {
+    fail++
+    console.error('  FAIL: feature page errors:', featureErrors)
+  } else {
+    pass++
+    console.log('  OK feature 开关页面无 pageerror')
+  }
 
   if (pageErrors.length) {
     fail++

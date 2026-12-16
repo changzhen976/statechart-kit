@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.18.1] - 2026-12-16
+
+### Added
+
+- `SessionRunner` 透传 scxmljs 0.6.0 观察事件：`enqueue`、`sendscheduled`、`sendcancelled`，
+  以及 `send` 的 `sendType` / `delay` / `processor` / `triggerId` 字段（`RunnerEnqueueEvent`、`RunnerSendScheduledEvent`、`RunnerSendCancelledEvent`）；`RunnerDoneEvent.disposed` 在 `dispose()` 结束时为 true。
+- `EditorFeatures.nativeStateHelp`（默认 false）：显示官方 `<scxml-view>` 的 per-state help；
+  `EditorFeatures.canvasEventForms`（默认 false）：仿真态允许官方事件数据表单，编辑态始终
+  `event-forms=off`。
+- `check:layout` 布局几何硬门禁：检查标签重叠、叶子状态框重叠、标签-容器 header、标签-叶子、
+  边穿 header、交叉/共线阈值；`verify:release` = `verify:all` + `check:canvas` + `check:layout`，
+  CI Node 24 与 publish workflow 都会执行。
+
+### Tests
+
+- `verify-host-events` 增加 0.6 观察事件、send 字段、macrostep 内 stop 和单次终态 active 回归；
+- `check:canvas` 增加 help/event-forms feature 开关断言（24 项）；
+- `check:layout` 覆盖 7 个示例 + 3 个 down 方向，共 80 项几何断言。
+
 ## [0.18.0] - 2026-12-16
 
 ### Changed
