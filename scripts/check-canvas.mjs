@@ -244,13 +244,20 @@ try {
   assert(featureState.help !== 'none', 'features.nativeStateHelp=true 显示 help')
   assert(featureState.forms === 'off', '编辑态即使开启开关也保持 event-forms=off')
   await featurePage.locator('scxml-view [data-state="idle"] [part~="help"]').click()
-  await featurePage.waitForTimeout(150)
+  await featurePage.waitForFunction(() => {
+    const pop = document.querySelector('scxml-view')?.shadowRoot?.querySelector('.help-popover')
+    return !!pop && !pop.hidden && (pop.textContent ?? '').includes('等待启动的说明')
+  }, null, { timeout: 3000 })
   const helpText = await featurePage.locator('scxml-view .help-popover').textContent()
   assert((helpText ?? '').includes('等待启动的说明'), 'help 气泡显示状态的 description')
   await featurePage.evaluate(async () => {
     await window.__mounted.editor.run()
   })
-  await sleep(300)
+  await featurePage.waitForFunction(
+    () => document.querySelector('scxml-view')?.getAttribute('event-forms') === 'auto',
+    null,
+    { timeout: 3000 },
+  )
   assert(await featurePage.evaluate(() => document.querySelector('scxml-view')?.getAttribute('event-forms')) === 'auto', 'canvasEventForms=true 仿真态使用 event-forms=auto')
   await featurePage.evaluate(async () => { await window.__mounted.editor.stopSim() })
   await featurePage.close()
