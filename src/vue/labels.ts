@@ -114,6 +114,7 @@ export interface EditorLabels {
   explorerNoTransitions: string
   stateId: string
   stateLabel: string
+  stateDescription: string
   kind: string
   parent: string
   initial: string
@@ -283,6 +284,7 @@ export const DEFAULT_LABELS: EditorLabels = {
   explorerNoTransitions: '该状态没有出边',
   stateId: 'SCXML id',
   stateLabel: '显示名',
+  stateDescription: '描述（? 帮助）',
   kind: '类型',
   parent: '父状态',
   initial: '初始子状态',
@@ -454,6 +456,7 @@ export const DEFAULT_LABELS_EN: EditorLabels = {
   explorerNoTransitions: 'This state has no outgoing transitions',
   stateId: 'SCXML id',
   stateLabel: 'Label',
+  stateDescription: 'Description (? help)',
   kind: 'Kind',
   parent: 'Parent',
   initial: 'Initial child',

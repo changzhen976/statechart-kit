@@ -73,6 +73,8 @@ export interface StateNode {
   id: string
   /** 显示名（仅 UI；SCXML 里以 id 标识） */
   label: string
+  /** 作者描述/注释（仅编辑器帮助 ?；不写入 SCXML 语义） */
+  description?: string
   kind: StateKind
   /** 父状态 uid；null = 顶层（history 伪态必须有父，见 store 约束） */
   parent: string | null

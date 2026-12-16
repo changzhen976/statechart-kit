@@ -12,7 +12,7 @@ const doc: ProjectDoc = emptyDoc('canvas-check')
 doc.datamodel = [{ id: 'n', expr: '0' }]
 doc.initial = sIdle
 doc.states = [
-  state(sIdle, 'idle', 'atomic', null),
+  state(sIdle, 'idle', 'atomic', null, { description: '等待启动的说明' }),
   state(sRun, 'run', 'atomic', null),
   state(sDone, 'done', 'final', null),
 ]

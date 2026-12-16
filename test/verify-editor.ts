@@ -158,6 +158,8 @@ console.log('── B2) targetless 转移 / donedata ──')
   assert(paramsErr === null && serializeToScxml(editor.doc).includes('<param name="x" expr="42"/>'), 'doneData param 可写入并序列化')
   const nonFinalErr = editor.updateState(a.uid, { doneData: { expr: '1' } })
   assert(nonFinalErr !== null, '非 final 写入 doneData 被拒绝')
+  const descErr = editor.updateState(a.uid, { description: '等待启动的说明' })
+  assert(descErr === null && editor.doc.states.find((s) => s.uid === a.uid)?.description === '等待启动的说明', '状态 description 写入并保留')
   await editor.destroy()
 }
 

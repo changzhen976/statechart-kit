@@ -246,7 +246,7 @@ import {
 
 ## 兼容性
 
-- 版本 `0.18.1`，Node.js >= 22.3，ESM only；
+- 版本 `0.18.2`，Node.js >= 22.3，ESM only；
 - `vue` 是 optional peer；
 - `ProjectDoc` / SCXML 输出在 0.15 线保持稳定；
 - `TransitionEdge.target` 可为 `null`，`ListenEdge.target` / `EventOrigin.target` 同步可空；
@@ -254,6 +254,7 @@ import {
 - 序列化器会给转移写 `data-kit-transition-id`，导入器会保留；
 - `features.explorer` / `resizablePanes` / `canvasTransitionTooltip` / `nativeStateHelp` / `canvasEventForms` 默认 `false`，不改变现有宿主行为；
 - `nativeStateHelp` 显示官方 per-state help；`canvasEventForms` 只在仿真态启用 `event-forms=auto`，编辑态始终关闭事件表单；
+- `StateNode.description` 可选，编辑器属性面板可编辑；`nativeStateHelp` 打开后 `?` 气泡显示该描述（不写入 SCXML 语义）；
 - 结构树折叠是编辑器会话内 UI；横向/纵向切换后会自动 fit 一次，侧栏 resize 不强制重置缩放；
 - 画布导航使用 `<scxml-view>` 原生 zoom/pan；宿主如需自定义缩放条，可覆盖 `::part(zoom)` 或使用官方 `zoom` 属性；
 - 事件可设置「仅内部」：转移生成 `_event.type === 'internal'` 守卫；`raise` 和 `send target="#_internal"` 是内部事件动作。
@@ -282,6 +283,7 @@ npm run verify:all
 ```
 
 Agent/自动化工具请先读 [`AGENTS.md`](AGENTS.md)。
+
 
 ## 版本与发布
 

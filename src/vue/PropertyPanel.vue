@@ -18,6 +18,7 @@ const tr = computed(() => editor.selectedTransition)
 
 const id = ref('')
 const label = ref('')
+const description = ref('')
 const kind = ref<StateKind>('atomic')
 const parent = ref('')
 const initial = ref('')
@@ -55,6 +56,7 @@ watch(
     if (!s) return
     id.value = s.id
     label.value = s.label
+    description.value = s.description ?? ''
     kind.value = s.kind
     parent.value = s.parent ?? ''
     initial.value = s.initial ?? ''
@@ -141,6 +143,9 @@ function commitId(): void {
 }
 function commitLabel(): void {
   if (st.value) editor.updateState(st.value.uid, { label: label.value })
+}
+function commitDescription(): void {
+  if (st.value) editor.updateState(st.value.uid, { description: description.value })
 }
 function commitKind(): void {
   if (!st.value) return
@@ -264,6 +269,10 @@ function setRootInitial(e: Event): void {
       <div class="sce-field">
         <label>{{ editor.labels.stateLabel }}</label>
         <input v-model="label" :disabled="editor.locked" @change="commitLabel" />
+      </div>
+      <div class="sce-field">
+        <label>{{ editor.labels.stateDescription }}</label>
+        <textarea v-model="description" :disabled="editor.locked" rows="2" @change="commitDescription"></textarea>
       </div>
       <div class="sce-field">
         <label>{{ editor.labels.kind }}</label>

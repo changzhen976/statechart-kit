@@ -128,10 +128,19 @@ watch(
 
 let timer: ReturnType<typeof setTimeout> | null = null
 
+function stateDescriptions(): Record<string, string> | undefined {
+  const out: Record<string, string> = {}
+  for (const s of editor.doc.states) {
+    if (s.description?.trim()) out[s.id] = s.description
+  }
+  return Object.keys(out).length ? out : undefined
+}
+
 /** 把当前文档序列化后推给官方渲染器（仅编辑态） */
 function pushSource(): void {
   const el = viewEl.value
   if (!el || editor.sim.running) return
+  el.descriptions = stateDescriptions()
   el.source = serializeToDisplayScxml(editor.doc)
   scheduleContractProbe(1200)
 }

@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.18.2] - 2026-12-16
+
+### Added
+
+- `StateNode.description?: string`：状态的作者描述，属性面板可编辑（`stateDescription` 文案），
+  保存在项目文档中；不写入 SCXML 语义。
+- `ChartCanvas` 将各状态 `description` 映射传给 `<scxml-view>.descriptions`，配合
+  `features.nativeStateHelp: true` 时，`?` 气泡显示描述；无描述时仍回退官方空提示。
+
+### Fixed
+
+- 折叠后无法再次展开的复盘：原生 0.6.0 折叠会重新布局/自动 fit，展开箭头位置会移动
+  （例如 `fault-cond` 的 `system` 从约 `(343,67)` 移到 `(360,82)`）；点击原位置会
+  落在状态框而不是箭头。当前保留官方交互，最新版测试 creator 的折叠/展开已用逐容器
+  点击回归验证通过；后续如需“整块点击展开”需另行评审交互。
+
+### Tests
+
+- `verify-editor` 增加 description 写入断言；
+- `check:canvas` 增加 help 气泡显示 description 的断言（25 项）。
+
 ## [0.18.1] - 2026-12-16
 
 ### Added
